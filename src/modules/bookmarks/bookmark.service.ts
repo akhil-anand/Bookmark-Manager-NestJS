@@ -1,3 +1,5 @@
+import { Injectable } from '@nestjs/common'
+import { BookmarkRepository } from './bookmark.repository.js'
 import {
   validate,
   createSchema,
@@ -6,26 +8,25 @@ import {
   tagQuery,
   idSchema,
 } from '../../common/utils/validation.js'
+@Injectable()
 export class BookmarkService {
-  constructor(repository) {
-    this.repository = repository
-  }
-  create(body) {
+  constructor(private readonly repository: BookmarkRepository) {}
+  create(body: unknown) {
     return this.repository.save(validate(createSchema, body))
   }
-  list(query) {
+  list(query: unknown) {
     return this.repository.list(validate(searchSchema, query))
   }
-  tags(query) {
+  tags(query: unknown) {
     return this.repository.tags(validate(tagQuery, query))
   }
-  get(id) {
+  get(id: string) {
     return this.repository.get(validate(idSchema, id))
   }
-  update(id, body) {
+  update(id: string, body: unknown) {
     return this.repository.save(validate(patchSchema, body), validate(idSchema, id))
   }
-  remove(id) {
+  remove(id: string) {
     this.repository.remove(validate(idSchema, id))
   }
 }

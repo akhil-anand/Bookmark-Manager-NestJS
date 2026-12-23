@@ -1,6 +1,6 @@
 # Bookmark Manager internals
 
-The [entry point](src/server.js) validates startup settings. [Nest](src/app.js) registers the controller, service and repository as providers on the Express adapter. The health check queries SQLite. Swagger and health routes are public.
+The [entry point](src/server.ts) validates startup settings. [Nest](src/app.ts) registers the controller and injects the service and repository on the Express adapter. The health check queries SQLite. Swagger and health routes are public.
 
 ## Bookmark request flow
 
@@ -47,8 +47,8 @@ erDiagram
     }
 ```
 
-The [schema](src/config/database.js) uses a composite primary key so a tag can appear only once per bookmark. A shared tag survives deletion of either bookmark until its last link disappears.
+The [schema](src/config/database.ts) uses a composite primary key so a tag can appear only once per bookmark. A shared tag survives deletion of either bookmark until its last link disappears.
 
-The [repository](src/modules/bookmarks/bookmark.repository.js) uses parameterized SQL. The search term is a literal substring. Tag filtering requires the whole normalized name. A result must satisfy both filters when both are supplied.
+The [repository](src/modules/bookmarks/bookmark.repository.ts) uses parameterized SQL. The search term is a literal substring. Tag filtering requires the whole normalized name. A result must satisfy both filters when both are supplied.
 
 To change a bookmark, the service validates the supplied fields. The repository reads the existing row inside a write transaction, merges the changes and checks URL uniqueness. If tags were supplied, it replaces the associations and removes orphan tags. Any error rolls back the entire change.

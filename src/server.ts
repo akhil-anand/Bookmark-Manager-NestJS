@@ -1,4 +1,4 @@
-import pino from 'pino'
+import { pino } from 'pino'
 import { readEnvironment } from './config/environment.js'
 import { createApp } from './app.js'
 const env = readEnvironment()

@@ -1,6 +1,6 @@
 # Bookmark Manager
 
-Save URLs in one shared library, assign multiple tags to each bookmark and search across titles, URLs, descriptions and tags. NestJS runs on Express with native JavaScript ES modules, Node.js 24 and SQLite.
+Save URLs in one shared library, assign multiple tags to each bookmark and search across titles, URLs, descriptions and tags. NestJS runs on Express with strict TypeScript compiled to ES modules, Node.js 24 and SQLite.
 
 ## Start locally
 
@@ -141,7 +141,7 @@ npm run coverage
 npm run audit:deps
 ```
 
-Use `npm run lint:fix` and `npm run format` for automatic fixes, or `npm run test:watch` to rerun tests on changes. Husky runs lint-staged before commits and checks coverage before pushes. Coverage enforces 90% minimums for lines, branches and functions on loaded JavaScript under src. The standalone entry point is tested separately in Docker.
+Use `npm run lint:fix` and `npm run format` for automatic fixes, or `npm run test:watch` to rerun tests on changes. Husky runs lint-staged before commits and checks coverage before pushes. Coverage enforces 90% minimums for lines, branches and functions on loaded application files under `dist/src`. The standalone entry point is tested separately in Docker.
 
 CI disables hooks on pushes and pull requests targeting main. It checks documentation, lint, formatting, tests, coverage and high or critical dependency advisories. It uploads coverage.info as LCOV and builds and health-checks the Docker image. Only successful main pushes publish the tested image to GHCR with the commit SHA and latest tags. Dependabot checks npm and GitHub Actions weekly.
 
@@ -151,24 +151,27 @@ Use `npm ci` for this checkout. These Bash commands describe the package selecti
 
 ```bash
 npm pkg set overrides.swagger-jsdoc.glob=^15.0.10
-npm install @nestjs/common@11 @nestjs/core@11 @nestjs/platform-express@11 reflect-metadata rxjs
+npm install @nestjs/common@11 @nestjs/core@11 @nestjs/platform-express@11 reflect-metadata rxjs tslib
 npm install express@5 cors helmet express-rate-limit zod swagger-ui-express swagger-jsdoc pino pino-http
 npm install -D eslint@10 @eslint/js@10 globals prettier eslint-config-prettier husky@9 lint-staged supertest pino-pretty
+npm install -D typescript@5 typescript-eslint tsc-watch @types/node@24 @types/express@5 @types/cors @types/swagger-ui-express @types/swagger-jsdoc @types/supertest
 npm run prepare
 ```
 
-| Packages                          | Purpose                                                                             |
-| --------------------------------- | ----------------------------------------------------------------------------------- |
-| @nestjs/core, @nestjs/common      | Application lifecycle, dependency injection, routing decorators and HTTP exceptions |
-| @nestjs/platform-express, express | Nest adapter, routing and JSON parsing                                              |
-| reflect-metadata, rxjs            | Runtime metadata and observable support used by Nest                                |
-| cors, helmet, express-rate-limit  | Browser access policy, security headers and request limits                          |
-| zod                               | Request and environment validation                                                  |
-| swagger-jsdoc, swagger-ui-express | Generate OpenAPI from annotations and serve interactive docs                        |
-| pino, pino-http, pino-pretty      | Structured startup and request logs and readable local output                       |
-| eslint, @eslint/js, globals       | JavaScript linting, recommended rules and Node global definitions                   |
-| prettier, eslint-config-prettier  | Formatting and disabling conflicting ESLint rules                                   |
-| husky, lint-staged                | Git hooks and checks on staged files                                                |
-| supertest                         | HTTP integration tests against the Nest application                                 |
+| Packages                                 | Purpose                                                                                      |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| @nestjs/core, @nestjs/common             | Application lifecycle, dependency injection, routing decorators and HTTP exceptions          |
+| @nestjs/platform-express, express        | Nest adapter, routing and JSON parsing                                                       |
+| reflect-metadata, rxjs                   | Runtime metadata and observable support used by Nest                                         |
+| cors, helmet, express-rate-limit         | Browser access policy, security headers and request limits                                   |
+| zod                                      | Request and environment validation                                                           |
+| swagger-jsdoc, swagger-ui-express        | Generate OpenAPI from annotations and serve interactive docs                                 |
+| pino, pino-http, pino-pretty             | Structured startup and request logs and readable local output                                |
+| eslint, @eslint/js, globals              | JavaScript linting, recommended rules and Node global definitions                            |
+| prettier, eslint-config-prettier         | Formatting and disabling conflicting ESLint rules                                            |
+| husky, lint-staged                       | Git hooks and checks on staged files                                                         |
+| supertest                                | HTTP integration tests against the Nest application                                          |
+| typescript, tsc-watch, typescript-eslint | Compile the application and tests, restart after edits and lint TypeScript                   |
+| tslib, @types packages                   | Shared compiler helpers and type declarations for Node, Express, CORS, Swagger and Supertest |
 
-Node supplies SQLite, cryptography, test assertions, coverage, watch mode and environment loading. Nest decorators are called as JavaScript functions in the [controller](src/modules/bookmarks/bookmark.controller.js), so no compilation step is required.
+Node supplies SQLite, cryptography, test assertions, coverage, watch mode and environment loading. The [controller](src/modules/bookmarks/bookmark.controller.ts) uses NestJS decorators and constructor injection. Run `npm run build` to compile the app and tests. `npm start` builds and runs `dist/src/server.js`. The production image contains compiled application code and runtime dependencies.

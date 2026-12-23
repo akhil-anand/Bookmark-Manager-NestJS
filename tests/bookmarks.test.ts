@@ -1,4 +1,4 @@
-import test from 'node:test'
+import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -16,7 +16,7 @@ const first = {
   description: 'Café 100%',
 }
 const second = { title: 'API', url: 'https://nodejs.org/api', tags: ['docs', 'runtime'] }
-async function setup(t, options = {}) {
+async function setup(t: TestContext, options: Record<string, unknown> = {}) {
   const app = await createApp(
     readEnvironment({ LOG_LEVEL: 'silent', DB_PATH: ':memory:', ...options }),
   )
@@ -94,7 +94,7 @@ test('bookmarks share tags and edits remove only unused associations', async (t)
   ])
   await api.delete('/bookmarks/' + b.id).expect(204)
   await api.get('/tags').expect(200, [])
-  assert.equal(db.prepare('SELECT count(*) AS n FROM tags').get().n, 0)
+  assert.equal(db.prepare('SELECT count(*) AS n FROM tags').get()?.n, 0)
   await api.delete(path).expect(204)
   await api.delete(path).expect(404)
   await api.get(path).expect(404)

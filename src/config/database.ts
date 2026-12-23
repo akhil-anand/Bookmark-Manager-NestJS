@@ -1,8 +1,10 @@
 import { DatabaseSync } from 'node:sqlite'
 export class Store extends DatabaseSync {
-  constructor(path) {
+  constructor(path: string) {
     super(path)
-    this.function('fold', { deterministic: true }, (value) => value.normalize().toLowerCase())
+    this.function('fold', { deterministic: true }, (value) =>
+      String(value).normalize().toLowerCase(),
+    )
     this.exec(`
  PRAGMA foreign_keys=ON;
  PRAGMA busy_timeout=3000;
@@ -21,7 +23,7 @@ export class Store extends DatabaseSync {
  CREATE INDEX IF NOT EXISTS tagged ON bookmark_tags(tag_id,bookmark_id);
  `)
   }
-  transaction(work) {
+  transaction<T>(work: () => T): T {
     this.exec('BEGIN IMMEDIATE')
     try {
       const result = work()
