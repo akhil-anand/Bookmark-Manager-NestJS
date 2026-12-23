@@ -1,0 +1,15 @@
+services:
+  api:
+    image: bookmark-manager:local
+    build: .
+    ports:
+      - '127.0.0.1:${PORT:-3000}:3000'
+    volumes:
+      - bookmarks:/data
+    environment:
+      - API_TOKEN
+      - CORS_ORIGIN
+      - LOG_LEVEL
+      - RATE_LIMIT
+volumes:
+  bookmarks:
