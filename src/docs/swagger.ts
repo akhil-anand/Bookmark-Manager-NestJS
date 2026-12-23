@@ -121,6 +121,7 @@ export const spec = swaggerJsdoc({
  *             example: [{name: docs, count: 2}]
  */
 for (const path of ['/bookmarks', '/tags']) {
-  const get = spec.paths[path].get
+  const get = (spec as { paths: Record<string, { get: { parameters?: unknown[] } }> }).paths[path]
+    .get
   get.parameters = [...(get.parameters ?? []), ...pagination]
 }

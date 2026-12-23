@@ -1,24 +1,35 @@
+import { Store } from '../../config/database.js'
+import type { BookmarkInput, BookmarkPatch, Search, Page } from '../../common/utils/validation.js'
+import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
-import { ConflictException, NotFoundException } from '@nestjs/common'
+import { Injectable, ConflictException, NotFoundException } from '@nestjs/common'
 
 const selectBookmarks = `SELECT b.*, (
  SELECT json_group_array(t.name ORDER BY t.name)
  FROM bookmark_tags bt JOIN tags t ON t.id=bt.tag_id WHERE bt.bookmark_id=b.id
  ) AS tags FROM bookmarks b`
-function decode(row) {
-  return { ...row, tags: JSON.parse(row.tags) }
+const storedBookmark = z.object({
+  id: z.string(),
+  title: z.string(),
+  url: z.string(),
+  description: z.string(),
+  createdAt: z.string(),
+  tags: z.string().transform((raw) => z.array(z.string()).parse(JSON.parse(raw))),
+})
+type Bookmark = z.output<typeof storedBookmark>
+function decode(row: unknown): Bookmark {
+  return storedBookmark.parse(row)
 }
 
+@Injectable()
 export class BookmarkRepository {
-  constructor(db) {
-    this.db = db
-  }
-  get(id) {
+  constructor(private readonly db: Store) {}
+  get(id: string) {
     const row = this.db.prepare(selectBookmarks + ' WHERE b.id=?').get(id)
     if (!row) throw new NotFoundException('Bookmark not found')
     return decode(row)
   }
-  list({ q = '', tag = '', limit, offset }) {
+  list({ q = '', tag = '', limit, offset }: Search) {
     const rows = this.db
       .prepare(
         selectBookmarks +
@@ -33,7 +44,7 @@ export class BookmarkRepository {
       .all(q, q, q, q, q, tag, tag, limit, offset)
     return rows.map(decode)
   }
-  tags({ limit, offset }) {
+  tags({ limit, offset }: Page) {
     return this.db
       .prepare(
         `SELECT t.name, COUNT(*) AS count FROM tags t
@@ -41,10 +52,13 @@ export class BookmarkRepository {
       )
       .all(limit, offset)
   }
-  save(input, id) {
+  save(...args: [BookmarkInput] | [BookmarkPatch, string]) {
     return this.db.transaction(() => {
-      const current = id ? this.get(id) : { id: randomUUID(), createdAt: new Date().toISOString() }
-      const next = { ...current, ...input }
+      const next: Bookmark =
+        args.length === 1
+          ? { ...args[0], id: randomUUID(), createdAt: new Date().toISOString() }
+          : { ...this.get(args[1]), ...args[0] }
+      const input = args[0]
       if (this.db.prepare('SELECT 1 FROM bookmarks WHERE url=? AND id<>?').get(next.url, next.id)) {
         throw new ConflictException('URL already saved')
       }
@@ -58,7 +72,7 @@ export class BookmarkRepository {
       return this.get(next.id)
     })
   }
-  replaceTags(id, tags) {
+  private replaceTags(id: string, tags: string[]) {
     this.db.prepare('DELETE FROM bookmark_tags WHERE bookmark_id=?').run(id)
     const insert = this.db.prepare('INSERT INTO tags(name) VALUES(?) ON CONFLICT(name) DO NOTHING')
     const link = this.db.prepare('INSERT INTO bookmark_tags SELECT ?,id FROM tags WHERE name=?')
@@ -68,12 +82,12 @@ export class BookmarkRepository {
     }
     this.prune()
   }
-  prune() {
+  private prune() {
     this.db.exec(
       'DELETE FROM tags WHERE NOT EXISTS (SELECT 1 FROM bookmark_tags WHERE tag_id=tags.id)',
     )
   }
-  remove(id) {
+  remove(id: string) {
     this.db.transaction(() => {
       if (!this.db.prepare('DELETE FROM bookmarks WHERE id=?').run(id).changes)
         throw new NotFoundException('Bookmark not found')

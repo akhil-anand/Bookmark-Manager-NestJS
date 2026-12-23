@@ -1,10 +1,12 @@
+import type { Express } from 'express'
+import type { Settings } from '../../config/environment.js'
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto'
 import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import cors from 'cors'
-import pinoHttp from 'pino-http'
-const digest = (value) => createHash('sha256').update(value).digest()
-export function mountHttp(app, env) {
+import { pinoHttp } from 'pino-http'
+const digest = (value: string) => createHash('sha256').update(value).digest()
+export function mountHttp(app: Express, env: Settings) {
   app.disable('x-powered-by')
   app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }))
   app.use(

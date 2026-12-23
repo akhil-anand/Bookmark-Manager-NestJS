@@ -38,8 +38,12 @@ export const patchSchema = fields
   .refine((v) => Object.keys(v).length > 0, 'Supply at least one field')
 export const idSchema = z.uuid()
 const pagination = {
-  limit: z.string().regex(/^\d+$/).pipe(z.coerce.number().int().min(1).max(100)).default(20),
-  offset: z.string().regex(/^\d+$/).pipe(z.coerce.number().int().nonnegative()).default(0),
+  limit: z
+    .string()
+    .regex(/^\d+$/)
+    .pipe(z.coerce.number<string>().int().min(1).max(100))
+    .default(20),
+  offset: z.string().regex(/^\d+$/).pipe(z.coerce.number<string>().int().nonnegative()).default(0),
 }
 export const tagQuery = z.strictObject(pagination)
 export const searchSchema = z.strictObject({
@@ -47,7 +51,7 @@ export const searchSchema = z.strictObject({
   q: z.string().trim().min(1).max(200).optional(),
   tag: tag.optional(),
 })
-export function validate(schema, value) {
+export function validate<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value)
   if (!result.success)
     throw new BadRequestException(
@@ -55,3 +59,7 @@ export function validate(schema, value) {
     )
   return result.data
 }
+export type BookmarkInput = z.output<typeof createSchema>
+export type BookmarkPatch = z.output<typeof patchSchema>
+export type Search = z.output<typeof searchSchema>
+export type Page = z.output<typeof tagQuery>

@@ -1,3 +1,4 @@
+import type { Settings } from './config/environment.js'
 import 'reflect-metadata'
 import { Module } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
@@ -12,24 +13,16 @@ import { BookmarkController } from './modules/bookmarks/bookmark.controller.js'
 import { BookmarkService } from './modules/bookmarks/bookmark.service.js'
 import { BookmarkRepository } from './modules/bookmarks/bookmark.repository.js'
 
-export async function createApp(env) {
-  class AppModule {}
-  Module({
+export async function createApp(env: Settings) {
+  @Module({
     controllers: [BookmarkController],
     providers: [
       { provide: Store, useFactory: () => new Store(env.DB_PATH) },
-      {
-        provide: BookmarkRepository,
-        inject: [Store],
-        useFactory: (db) => new BookmarkRepository(db),
-      },
-      {
-        provide: BookmarkService,
-        inject: [BookmarkRepository],
-        useFactory: (repo) => new BookmarkService(repo),
-      },
+      BookmarkRepository,
+      BookmarkService,
     ],
-  })(AppModule)
+  })
+  class AppModule {}
   const server = express()
   const app = await NestFactory.create(AppModule, new ExpressAdapter(server), {
     logger: false,
