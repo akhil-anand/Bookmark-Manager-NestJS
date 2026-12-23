@@ -1,0 +1,8 @@
+node_modules/
+.env*
+!.env.example
+coverage/
+coverage.info
+*.sqlite*
+*.log
+dist/
