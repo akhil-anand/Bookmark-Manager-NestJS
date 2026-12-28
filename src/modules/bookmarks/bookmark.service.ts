@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { Injectable } from '@nestjs/common'
 import { BookmarkRepository } from './bookmark.repository.js'
 import {
@@ -11,6 +12,20 @@ import {
 @Injectable()
 export class BookmarkService {
   constructor(private readonly repository: BookmarkRepository) {}
+  tree() {
+    return this.repository.tree()
+  }
+  createFolder(body: unknown) {
+    const folder = z.strictObject({
+      name: z.string().trim().min(1).max(100),
+      parentId: idSchema.optional(),
+      bookmarkIds: z.array(idSchema).max(100).default([]),
+    })
+    return this.repository.createFolder(validate(folder, body))
+  }
+  deleteFolder(id: string) {
+    this.repository.deleteFolder(validate(idSchema, id))
+  }
   create(body: unknown) {
     return this.repository.save(validate(createSchema, body))
   }

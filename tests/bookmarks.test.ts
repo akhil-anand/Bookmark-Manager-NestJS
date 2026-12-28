@@ -181,3 +181,27 @@ test('SQLite persists across application restarts', async (t) => {
     await reopened.close()
   }
 })
+
+test('nested folder deletion preserves linked bookmarks', async (t) => {
+  const { api } = await setup(t)
+  const item = (await api.post('/bookmarks').send(first).expect(201)).body as { id: string }
+  const root = (await api.post('/folders').send({ name: 'root' }).expect(201)).body as {
+    id: string
+  }
+  await api
+    .post('/folders')
+    .send({ name: 'child', parentId: root.id, bookmarkIds: [item.id] })
+    .expect(201)
+  await api
+    .post('/folders')
+    .send({ name: 'invalid', bookmarkIds: [randomUUID()] })
+    .expect(404)
+  const tree = (await api.get('/folders').expect(200)).body as {
+    children: { children: { id: string }[] }[]
+  }[]
+  assert.equal(tree.length, 1)
+  assert.equal(tree[0]?.children[0]?.children[0]?.id, item.id)
+  await api.delete('/folders/' + root.id).expect(204)
+  await api.get('/folders').expect(200, [])
+  await api.get('/bookmarks/' + item.id).expect(200)
+})

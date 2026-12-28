@@ -21,27 +21,83 @@ function decode(row: unknown): Bookmark {
   return storedBookmark.parse(row)
 }
 
+type Folder = {
+  kind: 'folder'
+  id: string
+  name: string
+  children: (Folder | { kind: 'bookmark'; id: string; title: string; url: string })[]
+}
 @Injectable()
 export class BookmarkRepository {
   constructor(private readonly db: Store) {}
+  createFolder({
+    name,
+    parentId,
+    bookmarkIds,
+  }: {
+    name: string
+    parentId?: string
+    bookmarkIds: string[]
+  }) {
+    return this.db.transaction(() => {
+      const id = randomUUID()
+      const parent = parentId
+        ? this.db.prepare('SELECT depth FROM folders WHERE id=?').get(parentId)
+        : undefined
+      if (parentId && !parent) throw new NotFoundException('Folder not found')
+      const depth = Number(parent?.depth ?? 0) + 1
+      if (depth > 16) throw new ConflictException('Folder nesting limit reached')
+      this.db.prepare('INSERT INTO folders VALUES(?,?,?,?)').run(id, name, parentId ?? null, depth)
+      const add = this.db.prepare('INSERT INTO folder_items VALUES(?,?)')
+      for (const bookmark of new Set(bookmarkIds)) {
+        this.get(bookmark)
+        add.run(id, bookmark)
+      }
+      return { id, name, parentId: parentId ?? null }
+    })
+  }
+  deleteFolder(id: string) {
+    if (!this.db.prepare('DELETE FROM folders WHERE id=?').run(id).changes)
+      throw new NotFoundException('Folder not found')
+  }
+  tree() {
+    const roots: Folder[] = []
+    const nodes = new Map<string, Folder>()
+    const rows = this.db
+      .prepare(
+        `SELECT f.id,f.name,f.parentId,b.id AS item,b.title,b.url FROM folders f
+      LEFT JOIN folder_items i ON i.folder=f.id LEFT JOIN bookmarks b ON b.id=i.bookmark ORDER BY f.depth,f.rowid,b.rowid`,
+      )
+      .all()
+    for (const row of rows) {
+      const id = String(row.id)
+      let node = nodes.get(id)
+      if (!node) {
+        node = { kind: 'folder', id, name: String(row.name), children: [] }
+        nodes.set(id, node)
+        if (row.parentId) nodes.get(String(row.parentId))?.children.push(node)
+        else roots.push(node)
+      }
+      if (row.item)
+        node.children.push({
+          kind: 'bookmark',
+          id: String(row.item),
+          title: String(row.title),
+          url: String(row.url),
+        })
+    }
+    return roots
+  }
   get(id: string) {
     const row = this.db.prepare(selectBookmarks + ' WHERE b.id=?').get(id)
     if (!row) throw new NotFoundException('Bookmark not found')
     return decode(row)
   }
   list({ q = '', tag = '', limit, offset }: Search) {
+    const spec = and(q && textContains(q), tag && tagged(tag))
     const rows = this.db
-      .prepare(
-        selectBookmarks +
-          `
- WHERE (?='' OR instr(fold(b.title),fold(?)) OR instr(fold(b.description),fold(?)) OR instr(fold(b.url),fold(?))
- OR EXISTS(SELECT 1 FROM bookmark_tags bt JOIN tags t ON t.id=bt.tag_id
- WHERE bt.bookmark_id=b.id AND instr(t.name,fold(?))))
- AND (?='' OR EXISTS(SELECT 1 FROM bookmark_tags bt JOIN tags t ON t.id=bt.tag_id
- WHERE bt.bookmark_id=b.id AND t.name=?))
- ORDER BY b.rowid DESC LIMIT ? OFFSET ?`,
-      )
-      .all(q, q, q, q, q, tag, tag, limit, offset)
+      .prepare(selectBookmarks + spec.sql + ' ORDER BY b.rowid DESC LIMIT ? OFFSET ?')
+      .all(...spec.args, limit, offset)
     return rows.map(decode)
   }
   tags({ limit, offset }: Page) {
@@ -93,5 +149,28 @@ export class BookmarkRepository {
         throw new NotFoundException('Bookmark not found')
       this.prune()
     })
+  }
+}
+
+type Specification = { sql: string; args: string[] }
+function and(...terms: (Specification | '')[]): Specification {
+  const active = terms.filter((term): term is Specification => Boolean(term))
+  return {
+    sql: active.length ? ' WHERE ' + active.map((term) => '(' + term.sql + ')').join(' AND ') : '',
+    args: active.flatMap((term) => term.args),
+  }
+}
+const tags =
+  'SELECT 1 FROM bookmark_tags bt JOIN tags t ON t.id=bt.tag_id WHERE bt.bookmark_id=b.id AND '
+function tagged(tag: string) {
+  return { sql: 'EXISTS(' + tags + 't.name=?)', args: [tag] }
+}
+function textContains(q: string) {
+  return {
+    sql:
+      'instr(fold(b.title),fold(?)) OR instr(fold(b.description),fold(?)) OR instr(fold(b.url),fold(?)) OR EXISTS(' +
+      tags +
+      'instr(t.name,fold(?)))',
+    args: [q, q, q, q],
   }
 }

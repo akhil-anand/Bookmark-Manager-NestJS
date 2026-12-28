@@ -20,6 +20,14 @@ export class Store extends DatabaseSync {
  tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
  PRIMARY KEY(bookmark_id,tag_id)
  ) WITHOUT ROWID;
+ CREATE TABLE IF NOT EXISTS folders(
+ id TEXT PRIMARY KEY,name TEXT NOT NULL,parentId TEXT REFERENCES folders(id) ON DELETE CASCADE,depth INTEGER NOT NULL CHECK(depth BETWEEN 1 AND 16)
+ ) STRICT;
+ CREATE TABLE IF NOT EXISTS folder_items(
+ folder TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+ bookmark TEXT NOT NULL REFERENCES bookmarks(id) ON DELETE CASCADE,
+ PRIMARY KEY(folder,bookmark)
+ ) WITHOUT ROWID;
  CREATE INDEX IF NOT EXISTS tagged ON bookmark_tags(tag_id,bookmark_id);
  `)
   }

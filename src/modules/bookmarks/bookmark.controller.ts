@@ -4,6 +4,19 @@ import { BookmarkService } from './bookmark.service.js'
 @Controller()
 export class BookmarkController {
   constructor(private readonly service: BookmarkService) {}
+  @Post('folders')
+  createFolder(@Body() body: unknown) {
+    return this.service.createFolder(body)
+  }
+  @Get('folders')
+  tree() {
+    return this.service.tree()
+  }
+  @Delete('folders/:id')
+  @HttpCode(204)
+  deleteFolder(@Param('id') id: string) {
+    this.service.deleteFolder(id)
+  }
   @Post('bookmarks')
   create(@Body() input: unknown) {
     return this.service.create(input)

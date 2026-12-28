@@ -110,6 +110,27 @@ export const spec = swaggerJsdoc({
  *     summary: Remove the bookmark and unused tags
  *     responses:
  *       204: {description: Deleted}
+ * /folders:
+ *   get:
+ *     summary: Read nested folders and bookmarks
+ *     responses:
+ *       200: {description: Folder tree}
+ *   post:
+ *     summary: Create a folder with optional parent and bookmarks
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: {type: object, required: [name], properties: {name: {type: string}, parentId: {type: string, format: uuid}, bookmarkIds: {type: array, items: {type: string, format: uuid}}}}
+ *     responses:
+ *       201: {description: Folder created}
+ * /folders/{id}:
+ *   delete:
+ *     summary: Remove a subtree and keep its bookmarks
+ *     parameters:
+ *       - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+ *     responses:
+ *       204: {description: Removed}
  * /tags:
  *   get:
  *     summary: List tags and bookmark counts

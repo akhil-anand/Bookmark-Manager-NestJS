@@ -28,7 +28,7 @@ export function mountHttp(app: Express, env: Settings) {
     message: { error: 'Too many requests' },
   })
   const expected = env.API_TOKEN && digest(env.API_TOKEN)
-  app.use(['/bookmarks', '/tags'], limit, (req, res, next) => {
+  app.use(['/bookmarks', '/tags', '/folders'], limit, (req, res, next) => {
     res.set('Cache-Control', 'no-store')
     if (expected) {
       const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1]

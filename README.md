@@ -175,3 +175,23 @@ npm run prepare
 | tslib, @types packages                   | Shared compiler helpers and type declarations for Node, Express, CORS, Swagger and Supertest |
 
 Node supplies SQLite, cryptography, test assertions, coverage, watch mode and environment loading. The [controller](src/modules/bookmarks/bookmark.controller.ts) uses NestJS decorators and constructor injection. Run `npm run build` to compile the app and tests. `npm start` builds and runs `dist/src/server.js`. The production image contains compiled application code and runtime dependencies.
+
+## Search specifications
+
+```mermaid
+flowchart LR
+  TextMatch --> AND
+  ExactTag --> AND --> Query --> Page
+```
+
+Try `GET /bookmarks?q=node&tag=docs`. The text specification searches titles, descriptions, URLs and tag names. The tag specification requires an exact match. The repository combines active predicates before pagination and binds all values. Substring search can still scan many rows.
+
+## Composite folders
+
+```mermaid
+flowchart LR
+  RootFolder --> Subfolder --> Bookmark
+  RootFolder --> AnotherBookmark
+```
+
+Create a root with `POST /folders` and `{"name":"Engineering"}`. Use its ID in a second request with `{"name":"APIs","parentId":"<folder UUID>","bookmarkIds":["<bookmark UUID>"]}`. Read the complete tree with `GET /folders`. Folders have children and bookmarks are leaves. A bookmark can appear in several folders. Deleting a subtree with `DELETE /folders/{id}` preserves the underlying bookmarks. Nesting is limited to 16 levels.
