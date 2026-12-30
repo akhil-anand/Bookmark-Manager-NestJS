@@ -63,7 +63,7 @@
     "prettier": "^3.10.3",
     "supertest": "^7.3.2",
     "tsc-watch": "^7.2.1",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "typescript-eslint": "^8.77.0"
   },
   "overrides": {
